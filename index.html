@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Doruk Pro Games</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: #0f172a;
+    color: white;
+}
+
+/* HEADER */
+header {
+    background: #020617;
+    padding: 15px;
+    display: flex;
+    justify-content: space-between;
+}
+
+header span {
+    color: #22c55e;
+    font-weight: bold;
+}
+
+/* NAV */
+nav {
+    background: #020617;
+    padding: 10px;
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+}
+
+nav button {
+    padding: 10px;
+    border: none;
+    background: #22c55e;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+/* LAYOUT */
+.container {
+    padding: 20px;
+}
+
+.card {
+    background: #1e293b;
+    padding: 15px;
+    margin: 10px;
+    border-radius: 10px;
+    display: inline-block;
+    width: 250px;
+}
+
+/* THEMES */
+.dark { background:#0f172a; color:white;}
+.light { background:white; color:black;}
+
+/* GAME AREA */
+canvas {
+    background:black;
+    margin-top:20px;
+}
+
+.hidden { display:none; }
+
+input {
+    padding:8px;
+}
+</style>
+</head>
+
+<body class="dark">
+
+<header>
+    <span>🎮 Doruk Pro Games</span>
+    <div>
+        👤 <span id="username">Misafir</span>
+    </div>
+</header>
+
+<nav>
+    <button onclick="goMenu()">Ana Menü</button>
+    <button onclick="openGame('flappy')">Flappy</button>
+    <button onclick="openGame('snake')">Snake</button>
+    <button onclick="openGame('clicker')">Clicker</button>
+    <button onclick="openSettings()">Ayarlar</button>
+</nav>
+
+<div class="container">
+
+<!-- LOGIN -->
+<div id="login">
+    <h2>Giriş</h2>
+    <input id="nameInput" placeholder="İsim gir">
+    <button onclick="login()">Giriş Yap</button>
+</div>
+
+<!-- MENU -->
+<div id="menu" class="hidden"></div>
+
+<!-- GAME -->
+<div id="gameArea" class="hidden">
+    <h2 id="gameTitle"></h2>
+    <div id="gameContent"></div>
+</div>
+
+<!-- SETTINGS -->
+<div id="settings" class="hidden">
+    <h2>Ayarlar</h2>
+    <button onclick="toggleTheme()">Tema Değiştir</button>
+</div>
+
+</div>
+
+<script>
+let user = localStorage.getItem("user");
+
+if(user){
+    document.getElementById("username").innerText = user;
+    startApp();
+}
+
+function login(){
+    user = document.getElementById("nameInput").value;
+    localStorage.setItem("user", user);
+    document.getElementById("username").innerText = user;
+    startApp();
+}
+
+function startApp(){
+    document.getElementById("login").style.display="none";
+    showMenu();
+}
+
+function goMenu(){
+    hideAll();
+    document.getElementById("menu").style.display="block";
+}
+
+function hideAll(){
+    document.getElementById("menu").style.display="none";
+    document.getElementById("gameArea").style.display="none";
+    document.getElementById("settings").style.display="none";
+}
+
+function showMenu(){
+    goMenu();
+    let menu = document.getElementById("menu");
+    menu.innerHTML = `
+        <div class="card"><h3>Flappy</h3><button onclick="openGame('flappy')">Oyna</button></div>
+        <div class="card"><h3>Snake</h3><button onclick="openGame('snake')">Oyna</button></div>
+        <div class="card"><h3>Clicker</h3><button onclick="openGame('clicker')">Oyna</button></div>
+    `;
+}
+
+function openSettings(){
+    hideAll();
+    document.getElementById("settings").style.display="block";
+}
+
+function toggleTheme(){
+    document.body.classList.toggle("light");
+}
+
+/* OYUN MOTORU */
+function openGame(game){
+    hideAll();
+    document.getElementById("gameArea").style.display="block";
+
+    let content = document.getElementById("gameContent");
+    let title = document.getElementById("gameTitle");
+    content.innerHTML="";
+
+    if(game==="flappy"){
+        title.innerText="Flappy Bird";
+
+        let c = document.createElement("canvas");
+        c.width=300; c.height=400;
+        content.appendChild(c);
+
+        let ctx = c.getContext("2d");
+
+        let y=150, v=0;
+        let pipes=[{x:300, gap:150}];
+
+        document.onclick=()=>v=-8;
+
+        function loop(){
+            ctx.clearRect(0,0,300,400);
+            v+=0.5; y+=v;
+
+            ctx.fillStyle="yellow";
+            ctx.fillRect(50,y,20,20);
+
+            pipes.forEach(p=>{
+                p.x-=2;
+                ctx.fillRect(p.x,0,30,p.gap);
+                ctx.fillRect(p.x,p.gap+100,30,400);
+            });
+
+            if(pipes[0].x<0) pipes.push({x:300,gap:Math.random()*200});
+
+            requestAnimationFrame(loop);
+        }
+        loop();
+    }
+
+    if(game==="snake"){
+        title.innerText="Snake";
+
+        let c=document.createElement("canvas");
+        c.width=300; c.height=300;
+        content.appendChild(c);
+
+        let ctx=c.getContext("2d");
+
+        let snake=[{x:10,y:10}];
+        let food={x:5,y:5};
+        let dir="right";
+
+        document.onkeydown=e=>{
+            if(e.key==="ArrowUp")dir="up";
+            if(e.key==="ArrowDown")dir="down";
+            if(e.key==="ArrowLeft")dir="left";
+            if(e.key==="ArrowRight")dir="right";
+        }
+
+        function loop(){
+            let head={...snake[0]};
+            if(dir==="right")head.x++;
+            if(dir==="left")head.x--;
+            if(dir==="up")head.y--;
+            if(dir==="down")head.y++;
+
+            snake.unshift(head);
+            if(head.x===food.x && head.y===food.y){
+                food={x:Math.random()*15|0,y:Math.random()*15|0};
+            } else {
+                snake.pop();
+            }
+
+            ctx.fillStyle="black";
+            ctx.fillRect(0,0,300,300);
+
+            ctx.fillStyle="lime";
+            snake.forEach(s=>ctx.fillRect(s.x*20,s.y*20,18,18));
+
+            ctx.fillStyle="red";
+            ctx.fillRect(food.x*20,food.y*20,18,18);
+
+            setTimeout(loop,100);
+        }
+        loop();
+    }
+
+    if(game==="clicker"){
+        title.innerText="Clicker";
+
+        let score=0;
+
+        let btn=document.createElement("button");
+        btn.innerText="Tıkla!";
+        btn.style.fontSize="20px";
+
+        let txt=document.createElement("h3");
+
+        btn.onclick=()=>{
+            score++;
+            txt.innerText="Skor: "+score;
+            localStorage.setItem("score",score);
+        }
+
+        content.appendChild(btn);
+        content.appendChild(txt);
+    }
+}
+</script>
+
+</body>
+</html>
